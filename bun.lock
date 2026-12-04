@@ -5,8 +5,8 @@
     "": {
       "dependencies": {
         "@query-farm/apache-arrow": "^21.1.1",
-        "@query-farm/vgi": "~0.52.0",
-        "@query-farm/vgi-rpc": "^0.30.0",
+        "@query-farm/vgi": "^0.52.4",
+        "@query-farm/vgi-rpc": "^0.30.3",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.6.6",
@@ -44,9 +44,9 @@
 
     "@query-farm/flechette": ["@query-farm/flechette@2.7.2", "", { "dependencies": { "@uwdata/wk-geojson": "^0.0.1" } }, "sha512-ZsXFDpNj4KVOUsm7rI3c90t6xfqkpV7VlF+izdjzRGoWuVnApw9goKFnDXHJNfqcafyE2zb2DWaTumrGFwAhHQ=="],
 
-    "@query-farm/vgi": ["@query-farm/vgi@0.52.1", "", { "dependencies": { "@noble/ciphers": "^2.3.0", "@query-farm/flechette": "^2.7.2", "jose": "^6.2.0" }, "peerDependencies": { "@query-farm/apache-arrow": "^21.1.1", "@query-farm/vgi-rpc": "^0.30.1" } }, "sha512-ohc4m4ypX0vYkzOFqg9lx+KnSYURpMBj27XyQXFwyd52RMhRqh9tff62iLgdxInaC+nYyufHYjBpgt7gEuc1FQ=="],
+    "@query-farm/vgi": ["@query-farm/vgi@0.52.4", "", { "dependencies": { "@noble/ciphers": "^2.3.0", "@query-farm/flechette": "^2.7.2", "jose": "^6.2.0" }, "peerDependencies": { "@aws-sdk/client-s3": ">=3.0.0", "@aws-sdk/s3-request-presigner": ">=3.0.0", "@google-cloud/storage": ">=7.0.0", "@query-farm/apache-arrow": "^21.1.1", "@query-farm/vgi-rpc": "^0.30.3" }, "optionalPeers": ["@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner", "@google-cloud/storage"] }, "sha512-Cxyw2CwgZwl0pI04v14rDol9d5KfHXNUfWJQdO8dEi7IkSwyUz5rjFa0oj3h3QH21J5ac2hQ6yMZNKP+It7eug=="],
 
-    "@query-farm/vgi-rpc": ["@query-farm/vgi-rpc@0.30.1", "", { "dependencies": { "@noble/ciphers": "^2.2.0", "@query-farm/apache-arrow": "^21.1.1", "@query-farm/flechette": "^2.7.2", "fzstd": "^0.1.1", "oauth4webapi": "^3.8.6" }, "peerDependencies": { "@aws-sdk/client-s3": ">=3.0.0", "@aws-sdk/s3-request-presigner": ">=3.0.0", "@google-cloud/storage": ">=7.0.0", "@momics/iroh-http-node": ">=0.6.2 <1", "@number0/iroh": ">=1.1.0 <2", "@opentelemetry/api": ">=1.4.0" }, "optionalPeers": ["@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner", "@google-cloud/storage", "@momics/iroh-http-node", "@number0/iroh", "@opentelemetry/api"] }, "sha512-DOQcwdJmq3BvhMs+52Qd3sw4KmreaAIzvdR/DyGUflg41OyAn1iPAI+dRytMq/HRMOSEjnEa5x7x5+WmSExDNQ=="],
+    "@query-farm/vgi-rpc": ["@query-farm/vgi-rpc@0.30.3", "", { "dependencies": { "@noble/ciphers": "^2.2.0", "@query-farm/apache-arrow": "^21.1.1", "@query-farm/flechette": "^2.7.2", "fzstd": "^0.1.1", "oauth4webapi": "^3.8.6" }, "peerDependencies": { "@aws-sdk/client-s3": ">=3.0.0", "@aws-sdk/s3-request-presigner": ">=3.0.0", "@google-cloud/storage": ">=7.0.0", "@momics/iroh-http-node": ">=0.6.2 <1", "@number0/iroh": ">=1.1.0 <2", "@opentelemetry/api": ">=1.4.0" }, "optionalPeers": ["@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner", "@google-cloud/storage", "@momics/iroh-http-node", "@number0/iroh", "@opentelemetry/api"] }, "sha512-+r8WHaw2kCNdMS8Z5+ohkh7BP/LdtvWry+tlT81TAXrdLcmejtEexUpM99k0AT/zALtVnb5b5rwpHtguWi4Vrw=="],
 
     "@swc/helpers": ["@swc/helpers@0.5.24", "", {}, "sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg=="],
 

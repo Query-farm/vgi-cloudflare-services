@@ -22,6 +22,18 @@ env:
   HAYBARN_VERSION: "2.0.1rc3"
 
 jobs:
+  service-exports:
+    name: Eleven independent release packages
+    if: github.event.repository.name == 'vgi-cloudflare-services'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: astral-sh/setup-uv@v6
+      - run: make build tools
+      - run: ci/check-service-exports.sh
+
   # bun install --frozen-lockfile, tsc --noEmit (the `typecheck` script), bun test.
   quality:
     name: Typecheck + unit tests
@@ -86,34 +98,31 @@ jobs:
           TRANSPORT=${{ matrix.transport }} PYTHON="uv run --no-project python" ci/run-integration.sh
 
   metadata:
-    name: Metadata quality (vgi-lint)
+    name: Metadata quality (all twelve catalogs)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - run: bun install --frozen-lockfile --production
-      - name: Read fail_on from vgi-lint.toml
-        id: lintcfg
-        run: python3 -c 'import tomllib; print("fail_on=" + tomllib.load(open("vgi-lint.toml", "rb")).get("fail_on", "error"))' >> "$GITHUB_OUTPUT"
-      - uses: Query-farm/vgi-lint-check@v2
-        with:
-          location: ${{ github.workspace }}/bin/vgi-cloudflare-services-worker
-          # Set in vgi-lint.toml, so local runs and CI agree.
-          fail-on: ${{ steps.lintcfg.outputs.fail_on }}
-          # Set to false if your examples need real credentials or network access.
-          execute: false
+      - uses: astral-sh/setup-uv@v6
+      - run: make lint-catalogs
+
+  hosted:
+    name: Orchard Pass and SQL conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: astral-sh/setup-uv@v6
+      - run: make test-hosted
 
   docker:
-    name: Docker image smoke test
+    name: Production Linux image hosted SQL
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t worker:ci .
-      - name: HTTP /health
-        run: |
-          docker run -d --name smoke -p 8000:8000 worker:ci
-          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
-          docker logs smoke; exit 1
+      - run: ci/check-container.sh worker:ci
 
   package:
     name: Extracted production package SQL

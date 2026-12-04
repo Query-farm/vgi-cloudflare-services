@@ -21,7 +21,7 @@ const SERVICES: Record<string, { title: string; description: string; functions: 
     functions: BROWSER_FUNCTIONS,
   },
   d1: {
-    title: "D1",
+    title: "Cloudflare D1 Databases",
     description:
       "Read typed SQLite relations, execute parameterized queries and explicitly submit transactional write batches.",
     functions: D1_FUNCTIONS,
@@ -32,17 +32,17 @@ const SERVICES: Record<string, { title: string; description: string; functions: 
     functions: AI_FUNCTIONS,
   },
   ai_search: {
-    title: "AI Search",
+    title: "Cloudflare Knowledge Search",
     description: "Retrieve grounded chunks and generate answers from namespace-scoped search instances.",
     functions: AI_SEARCH_FUNCTIONS,
   },
   basin: {
-    title: "Basin",
+    title: "Cloudflare Basin Lakehouse",
     description: "Query managed lake data and ingest schema-validated records through Pipelines.",
     functions: BASIN_FUNCTIONS,
   },
   vectorize: {
-    title: "Vectorize",
+    title: "Cloudflare Vector Indexes",
     description: "Search vector indexes and explicitly insert, update or delete vectors.",
     functions: VECTORIZE_FUNCTIONS,
   },
@@ -52,32 +52,46 @@ const SERVICES: Record<string, { title: string; description: string; functions: 
     functions: KV_FUNCTIONS,
   },
   queues: {
-    title: "Queues",
+    title: "Cloudflare Message Queues",
     description: "Publish messages, acquire visibility leases and explicitly acknowledge or extend them.",
     functions: QUEUES_FUNCTIONS,
   },
   k2: {
-    title: "K2",
+    title: "Cloudflare Durable Streams",
     description:
       "Produce and consume durable partitioned streams with explicit subscription leases and acknowledgements.",
     functions: K2_FUNCTIONS,
   },
   agent_memory: {
-    title: "Agent Memory",
+    title: "Persistent Agent Memory",
     description: "Retrieve persistent memory and explicitly manage agent conversations and consolidation.",
     functions: AGENT_MEMORY_FUNCTIONS,
   },
   artifacts: {
-    title: "Artifacts",
+    title: "Cloudflare Versioned Artifacts",
     description: "Read repository snapshots, commit history, trees and binary files with revision pinning.",
     functions: ARTIFACTS_FUNCTIONS,
   },
 };
 export const SERVICE_NAMES = Object.keys(SERVICES);
+const CATALOG_TITLES: Record<string, string> = {
+  browser: "Cloudflare Browser Run",
+  d1: "Cloudflare D1",
+  ai: "Cloudflare Workers AI",
+  ai_search: "Cloudflare AI Search",
+  basin: "Cloudflare Basin",
+  vectorize: "Cloudflare Vectorize",
+  kv: "Cloudflare Workers KV",
+  queues: "Cloudflare Queues",
+  k2: "Cloudflare K2",
+  agent_memory: "Cloudflare Agent Memory",
+  artifacts: "Cloudflare Artifacts",
+};
 
 function serviceSchema(name: string) {
   const service = SERVICES[name];
-  if (!service) throw new Error(`Unknown service '${name}'; choose ${SERVICE_NAMES.join(", ")}.`);
+  if (!Object.hasOwn(SERVICES, name) || !service)
+    throw new Error(`Unknown service '${name}'; choose ${SERVICE_NAMES.join(", ")}.`);
   const examples = service.functions.flatMap((fn) => fn.meta.examples ?? []);
   for (const fn of service.functions) {
     fn.meta.tags = { ...fn.meta.tags, "vgi.example_queries": JSON.stringify(fn.meta.examples ?? []) };
@@ -108,10 +122,13 @@ export function createCatalog(service?: string): CatalogDescriptor {
   );
   return {
     name: CATALOG_NAME,
-    comment: CATALOG_COMMENT,
+    comment: service
+      ? `${CATALOG_TITLES[service]} connector exposing the ${service} SQL schema with caller-provided Cloudflare credentials.`
+      : CATALOG_COMMENT,
     sourceUrl: SOURCE_URL,
     tags: {
       ...CATALOG_TAGS,
+      ...(service ? { "vgi.title": CATALOG_TITLES[service] ?? service } : {}),
       "vgi.agent_test_tasks": JSON.stringify(tasks),
       "vgi.executable_examples": JSON.stringify([
         {

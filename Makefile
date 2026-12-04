@@ -12,7 +12,7 @@ TRANSPORT       ?= stdio
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-unit test-sql test-sql-all lint lint-explain lint-ai fmt check run run-http debug tools template-diff clean
-.PHONY: package package-check
+.PHONY: package package-check lint-catalogs test-hosted test-service-exports
 
 help: ## List the targets
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z_-]+:.*## /{printf "  %-14s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -26,6 +26,9 @@ package: build ## Build a standalone host-platform archive with all service laun
 
 package-check: package tools ## Test the extracted production archive through SQL on all three transports
 	HAYBARN_UNITTEST=$(HAYBARN_UNITTEST) ci/check-package.sh
+
+test-service-exports: build tools ## Verify all eleven independent release packages through real SQL
+	HAYBARN_UNITTEST=$(HAYBARN_UNITTEST) ci/check-service-exports.sh
 
 tools: ## Install the pinned SQL test runner into .tools
 	@test -x $(HAYBARN_UNITTEST) || { uv venv -q $(TOOLS) && uv pip install -q -p $(TOOLS) haybarn-unittest==$(HAYBARN_VERSION); }
@@ -48,15 +51,23 @@ test-sql-all: ## SQL tests over every transport
 	$(MAKE) test-sql TRANSPORT=launch
 	$(MAKE) test-sql TRANSPORT=http
 
+test-hosted: build tools ## Orchard Pass authentication, real SQL and caller credential isolation
+	uv pip install -q -p $(TOOLS) haybarn==$(HAYBARN_VERSION) cryptography
+	$(TOOLS)/bin/python ci/check-hosted.py
+
 test: test-unit test-sql ## Unit + SQL tests
 
 lint-explain: build ## Metadata quality report (vgi-lint, settings in vgi-lint.toml). LINT_ARGS="--format agent" for agents
 	$(VGI_LINT) "$(WORKER)" $(LINT_ARGS)
 
+lint-catalogs: build ## Strict metadata checks for the combined catalog and every independent worker
+	bun run scripts/generate-agent-tasks.ts
+	ci/lint-catalogs.sh $(LINT_ARGS)
+
 lint-ai: ## Opt-in L3 check: an agent runs vgi-agent-tests.yaml and docs are reviewed (needs the claude CLI)
 	@$(MAKE) --no-print-directory lint-explain LINT_ARGS="--ai $(LINT_ARGS)"
 
-check: lint test-unit test-sql-all lint-explain ## Everything CI runs. Done = this passes.
+check: lint test-unit test-sql-all lint-catalogs test-hosted ## Core CI checks; release packaging also requires package-check and test-service-exports.
 
 run: build ## Serve over stdio (what DuckDB launches)
 	$(WORKER)

@@ -13,7 +13,7 @@ export const CATALOG_DOC_LLM =
   "Paid inference and mutations are never automatically retried. Queries are not cross-service transactions. " +
   "Read each function's documented upstream limits, permissions and consistency semantics before use.";
 export const CATALOG_TAGS: Record<string, string> = {
-  "vgi.title": "Cloudflare Services",
+  "vgi.title": "Cloudflare Application Platform",
   "vgi.subtitle": "Application services, AI, data and events through DuckDB SQL.",
   "vgi.doc_llm": CATALOG_DOC_LLM,
   "vgi.doc_md": `# Cloudflare Services\n\n${CATALOG_DOC_LLM}\n\n[Cloudflare documentation](https://developers.cloudflare.com/).`,

@@ -86,18 +86,23 @@ HTTP binding defaults to loopback. Put a remotely exposed worker behind your aut
 ## Checks and packaging
 
 ```sh
-make check           # static checks, unit tests, SQL stdio/launch/HTTP, metadata
+make check           # static checks, unit tests, SQL, all catalog metadata, hosted Pass checks
 make package         # standalone executable and service launchers
 make package-check   # verify the extracted production artifact through SQL
+make test-hosted     # actual launchers, Orchard Passes, Haybarn SQL, caller isolation
 ```
 
 The SQL suites run a real VGI-enabled engine against stateful local HTTP fixtures. They cover every service function, types, NULLs, lateral correlation, pagination, explicit writes and failure behavior. Starter examples and recipes remain separate regression fixtures, and are absent from the production catalog.
 
-Metadata checks are static (`--no-execute`) because ordinary examples require credentials and can incur charges or mutate resources. Every function has an analytical example and an optional L3 agent task; SQL fixtures provide the execution gate. The catalog also includes a credential-free `LIMIT 0` binding example. Optional agent checks require explicitly configured resources or fixtures; they are not run against a real account by default.
+Metadata checks cover the combined catalog and all eleven independent catalogs, failing on any error, warning or informational finding. They are structural (`--no-execute`) because ordinary examples require credentials and can incur charges or mutate resources. Every function has an analytical example and an optional L3 agent task; SQL fixtures provide the execution gate. Each `profiles/<service>/` directory has the matching linter configuration and private agent graders. The catalog also includes a credential-free `LIMIT 0` binding example. Optional agent checks require explicitly configured resources or fixtures.
+
+Orchard hosted mode uses `VGI_ORCHARD_HOSTED=1`, a persistent 32-byte signing key encoded as 64 hexadecimal characters in `VGI_SIGNING_KEY`, and the deployment's `VGI_JWT_ISSUER`, `VGI_JWT_AUDIENCE` and `VGI_JWT_JWKS_URI`. The HTTP server requires a valid Orchard Pass; `HEAD /health` remains available for health checks. Hosted mode rejects stdio and alternate bearer credentials. Cloudflare API credentials always come from the caller's DuckDB secret. The container serves HTTP on `PORT` (default 8000) as an unprivileged user.
+
+`ci/check-container.sh IMAGE [SERVICE]` runs the Pass and real SQL checks against a production Linux container. It builds a separate test harness and uses the local Docker socket and an isolated fixture, including on Docker Desktop or Colima. The worker image contains no test fixtures.
 
 Tests do not establish live account entitlement, current model availability, billing, or real-world latency. Validate with a scoped test account before deployment. No cloud resources are provisioned by the build or verification targets.
 
-Generated from the official [TypeScript VGI starter](https://github.com/Query-farm/vgi-starter-typescript), revision `0df9d374915bde9ed9608b9cce1952443a203676`. The baseline starter check passed before adaptation. SDK minor pins are preserved: `@query-farm/vgi ~0.52.0`, `@query-farm/vgi-rpc ^0.30.0`. The SQL runner is pinned to `haybarn-unittest 2.0.1rc3`. See [AGENTS.md](AGENTS.md) for development requirements.
+Generated from the official [TypeScript VGI starter](https://github.com/Query-farm/vgi-starter-typescript), revision `0df9d374915bde9ed9608b9cce1952443a203676`. The baseline starter check passed before adaptation. SDK minor versions are preserved, with hosted compatibility patches locked at `@query-farm/vgi 0.52.4` and `@query-farm/vgi-rpc 0.30.3`. The SQL runner and hosted SQL client use Haybarn `2.0.1rc3`. See [AGENTS.md](AGENTS.md) for development requirements.
 
 ## Support
 

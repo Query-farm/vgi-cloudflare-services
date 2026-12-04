@@ -200,7 +200,7 @@ export class CloudflareClient {
   constructor(secrets: Secrets) {
     const candidates = [...secretsOfType(secrets, SECRET_TYPE)];
     if (candidates.length !== 1)
-      throw new Error(`Resolve exactly one ${SECRET_TYPE} DuckDB secret for this operation.`);
+      throw new Error(`This operation requires a secret: resolve exactly one ${SECRET_TYPE} DuckDB secret.`);
     const secret = candidates[0];
     if (!secret || typeof secret.api_token !== "string" || !secret.api_token.trim()) {
       throw new Error(`Create a ${SECRET_TYPE} secret with a nonempty api_token.`);
