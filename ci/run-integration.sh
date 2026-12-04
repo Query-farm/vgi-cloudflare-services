@@ -16,7 +16,7 @@
 #   PYTHON            command for the mock API, may contain spaces (default: python3)
 #   MIN_EXECUTED      fail if fewer test cases ran (default: 1)
 #   EXPECTED_SKIP_REASONS  newline-separated skip reasons that are allowed,
-#                     e.g. "require-env STARTER_LIVE". Any other skip fails.
+#                     e.g. "require-env CLOUDFLARE_SERVICES_LIVE". Any other skip fails.
 #   RECIPES_WORKER    command that runs a recipe by name (`$RECIPES_WORKER <recipe>`);
 #                     when set, examples/test/*.test run too (stdio/launch only)
 #   WARMUP_TIMEOUT    seconds allowed for the extension install (default: 300)
@@ -74,26 +74,41 @@ start_server() {
 
 # The mock APIs fetch_items is tested against. The plain one rate-limits every
 # page once (429 + Retry-After) so the retry path is always exercised.
-unset STARTER_API_TOKEN
+unset CLOUDFLARE_SERVICES_API_TOKEN
 MOCK_API_FLAKY=1 start_server "$STAGE/mock.log" $PYTHON "$REPO/test/mock_api/server.py"
-export STARTER_MOCK_API="http://127.0.0.1:$PORT"
+export CLOUDFLARE_SERVICES_MOCK_API="http://127.0.0.1:$PORT"
 MOCK_API_TOKEN=test-token start_server "$STAGE/mock-auth.log" $PYTHON "$REPO/test/mock_api/server.py"
-export STARTER_MOCK_API_AUTH="http://127.0.0.1:$PORT"
+export CLOUDFLARE_SERVICES_MOCK_API_AUTH="http://127.0.0.1:$PORT"
 
+# One data fixture lives outside every worker process. Restarts after failed SQL
+# must preserve mutation state and request counters, on all three transports.
+start_server "$STAGE/cloudflare-mock.log" bun run "$REPO/tests/mock_server.ts"
+CLOUDFLARE_FIXTURE_BASE="http://127.0.0.1:$PORT"
+
+EXAMPLE_WORKER="${EXAMPLE_WORKER:-$REPO/bin/test-example-worker}"
 HTTP=0
 WORKER_PID=""
 case "$TRANSPORT" in
-  stdio)  export STARTER_WORKER="$WORKER" ;;
-  launch) export STARTER_WORKER="launch:$WORKER" ;;
+  stdio)  export CLOUDFLARE_SERVICES_WORKER="$WORKER --mock-api-base $CLOUDFLARE_FIXTURE_BASE" ;;
+  launch) export CLOUDFLARE_SERVICES_WORKER="launch:$WORKER --mock-api-base $CLOUDFLARE_FIXTURE_BASE" ;;
   http)
     HTTP=1
-    start_server "$STAGE/worker.log" "$WORKER" --http --port 0
+    start_server "$STAGE/worker.log" "$WORKER" --mock-api-base "$CLOUDFLARE_FIXTURE_BASE" --http --port 0
     # Remember the worker's own pid: workers add or drop mock servers above,
     # so its position in PIDS is not fixed.
     WORKER_PID="${PIDS[${#PIDS[@]}-1]}"
-    export STARTER_WORKER="http://127.0.0.1:$PORT"
+    export CLOUDFLARE_SERVICES_WORKER="http://127.0.0.1:$PORT"
     ;;
   *) echo "::error::unknown TRANSPORT=$TRANSPORT (expected stdio|launch|http)"; exit 1 ;;
+esac
+
+case "$TRANSPORT" in
+  stdio) export CLOUDFLARE_EXAMPLE_WORKER="$EXAMPLE_WORKER" ;;
+  launch) export CLOUDFLARE_EXAMPLE_WORKER="launch:$EXAMPLE_WORKER" ;;
+  http)
+    start_server "$STAGE/example-worker.log" "$EXAMPLE_WORKER" --http --port 0
+    export CLOUDFLARE_EXAMPLE_WORKER="http://127.0.0.1:$PORT"
+    ;;
 esac
 
 # Stage the tests, rewriting `require vgi` into a signed INSTALL + LOAD (the
@@ -107,6 +122,7 @@ for f in "${TEST_FILES[@]}"; do
   awk -v http="$HTTP" '
     /^require[ \t]+vgi[ \t]*$/ {
       print "statement ok"; print "LOAD vgi;"; print ""
+      print "statement ok"; print "LOAD json;"; print ""
       if (http == 1) { print "statement ok"; print "LOAD httpfs;"; print "" }
       next
     }
@@ -140,10 +156,10 @@ fi
 rm -f "$STAGE/test/_warm.test"
 
 cat > "$STAGE/no_error_skip.json" <<'EOF'
-{"skip_error_messages": ["__vgi_starter_never_matches__"]}
+{"skip_error_messages": ["__vgi_cloudflare_services_never_matches__"]}
 EOF
 
-echo "Running test/sql over $TRANSPORT (worker: $STARTER_WORKER)"
+echo "Running test/sql over $TRANSPORT (worker: $CLOUDFLARE_SERVICES_WORKER)"
 LOG="$STAGE/unittest.log"
 rc=0
 ( cd "$STAGE" && "$HAYBARN_UNITTEST" --keep-home --test-dir "$STAGE" \

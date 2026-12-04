@@ -2,7 +2,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "A VGI worker for DuckDB, generated from the Query.Farm VGI starter template.",
+  "description": "Cloudflare application services as typed SQL functions through VGI.",
   "license": "0BSD",
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -17,5 +17,20 @@
     "@biomejs/biome": "^2.6.6",
     "@types/bun": "^1.3.0",
     "typescript": "^5.9.0"
+  },
+  "name": "@query-farm/vgi-cloudflare-services",
+  "bin": {
+    "vgi-cloudflare-agent-memory-worker": "bin/vgi-cloudflare-agent-memory-worker",
+    "vgi-cloudflare-ai-search-worker": "bin/vgi-cloudflare-ai-search-worker",
+    "vgi-cloudflare-ai-worker": "bin/vgi-cloudflare-ai-worker",
+    "vgi-cloudflare-artifacts-worker": "bin/vgi-cloudflare-artifacts-worker",
+    "vgi-cloudflare-basin-worker": "bin/vgi-cloudflare-basin-worker",
+    "vgi-cloudflare-browser-worker": "bin/vgi-cloudflare-browser-worker",
+    "vgi-cloudflare-d1-worker": "bin/vgi-cloudflare-d1-worker",
+    "vgi-cloudflare-k2-worker": "bin/vgi-cloudflare-k2-worker",
+    "vgi-cloudflare-kv-worker": "bin/vgi-cloudflare-kv-worker",
+    "vgi-cloudflare-queues-worker": "bin/vgi-cloudflare-queues-worker",
+    "vgi-cloudflare-services-worker": "bin/vgi-cloudflare-services-worker",
+    "vgi-cloudflare-vectorize-worker": "bin/vgi-cloudflare-vectorize-worker"
   }
 }

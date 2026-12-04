@@ -8,9 +8,9 @@ FROM oven/bun:1.3-slim
 
 ARG VERSION=0.0.0
 ARG GIT_COMMIT=unknown
-LABEL org.opencontainers.image.title="vgi-starter-worker" \
-      org.opencontainers.image.description="A VGI worker for DuckDB" \
-      org.opencontainers.image.source="https://github.com/Query-farm/vgi-starter-typescript" \
+LABEL org.opencontainers.image.title="vgi-cloudflare-services-worker" \
+      org.opencontainers.image.description="Cloudflare application services through DuckDB SQL" \
+      org.opencontainers.image.source="https://github.com/Query-farm" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${GIT_COMMIT}" \
       org.opencontainers.image.licenses="0BSD"
