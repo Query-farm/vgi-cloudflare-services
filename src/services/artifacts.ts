@@ -1,7 +1,7 @@
-import { binary, int64, list, schema, utf8 } from "@query-farm/vgi";
 import { type CloudflareClient, segment } from "../cloudflare.ts";
 import { column } from "../meta.ts";
 import { bool } from "../types.ts";
+import { binary, int64, list, schema, utf8 } from "../vgi.ts";
 import { array, integer, nextCursor, object, optionalText, storageTable, text } from "./storage_helpers.ts";
 
 const DOC = "https://developers.cloudflare.com/artifacts/api/rest-api/";

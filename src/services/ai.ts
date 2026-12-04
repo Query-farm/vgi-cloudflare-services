@@ -1,16 +1,5 @@
 /** Workers AI inference, vectorized embeddings, reranking, and batch handles. */
-import {
-  batchFromColumns,
-  binary,
-  defineRowTransformFunction,
-  FunctionStability,
-  float64,
-  int64,
-  list,
-  parentRowsMetadata,
-  schema,
-  utf8,
-} from "@query-farm/vgi";
+
 import {
   accountPath,
   asArray,
@@ -24,6 +13,18 @@ import {
 import { column } from "../meta.ts";
 import { serviceTags } from "../service.ts";
 import { bool } from "../types.ts";
+import {
+  batchFromColumns,
+  binary,
+  defineRowTransformFunction,
+  FunctionStability,
+  float64,
+  int64,
+  list,
+  parentRowsMetadata,
+  schema,
+  utf8,
+} from "../vgi.ts";
 import {
   bytes,
   finiteNumber,

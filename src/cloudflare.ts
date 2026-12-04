@@ -1,5 +1,36 @@
 /** Shared, bounded Cloudflare transport. Credentials never enter resumable state. */
-import { field, type SecretTypeDescriptor, schema, secretsOfType, utf8 } from "@query-farm/vgi";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { field, type SecretTypeDescriptor, schema, secretsOfType, utf8 } from "./vgi.ts";
+
+export type CloudflareFetch = (input: URL, init: RequestInit) => Promise<Response>;
+export interface CloudflareRuntime {
+  fetch?: CloudflareFetch;
+  requestTimeoutMs?: number;
+}
+interface Admission {
+  activeRequests: number;
+  waiting: Array<{ admit: () => void }>;
+}
+interface RequestRuntime extends CloudflareRuntime {
+  admission: Admission;
+}
+const runtimeScope = new AsyncLocalStorage<RequestRuntime>();
+
+/** Scope deployment transport/configuration to a request, never a mutable global. */
+export function withCloudflareRuntime<T>(runtime: CloudflareRuntime, callback: () => T): T {
+  // workerd may discard every continuation of a disconnected request, including
+  // finally/release callbacks. Its admission slots must die with that request.
+  // A fresh scope also matters when several requests reuse one options object.
+  return runtimeScope.run({ ...runtime, admission: { activeRequests: 0, waiting: [] } }, callback);
+}
+
+function localEnvironment(name: string): string | undefined {
+  return typeof process === "undefined" ? undefined : process.env[name];
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
 
 export type Secrets = Record<string, Record<string, unknown>>;
 export const SECRET_TYPE = "cloudflare_services";
@@ -26,7 +57,7 @@ export const API_SECRET_TYPE: SecretTypeDescriptor = {
 };
 
 /** Bounded process setting; remote SQL arguments cannot alter request deadlines. */
-export function requestTimeoutMs(value = process.env.CLOUDFLARE_REQUEST_TIMEOUT_MS): number {
+export function requestTimeoutMs(value = localEnvironment("CLOUDFLARE_REQUEST_TIMEOUT_MS")): number {
   if (value === undefined) return 60_000;
   const timeout = Number(value);
   if (!Number.isInteger(timeout) || timeout < 1000 || timeout > 600_000) {
@@ -125,11 +156,12 @@ export function retryAfterSeconds(value: string | null, now = Date.now()): numbe
   return Number.isFinite(timestamp) ? Math.max(0, (timestamp - now) / 1000) : undefined;
 }
 
-let activeRequests = 0;
-const waiting: Array<{ admit: () => void }> = [];
-async function acquire(signal: AbortSignal): Promise<() => void> {
+// Bun/Node keep a process-wide bound; Workers share only within one HTTP request.
+const processAdmission: Admission = { activeRequests: 0, waiting: [] };
+async function acquire(signal: AbortSignal, admission: Admission): Promise<() => void> {
+  const { waiting } = admission;
   signal.throwIfAborted();
-  if (activeRequests >= 8) {
+  if (admission.activeRequests >= 8) {
     if (waiting.length >= 4096) throw new Error("Cloudflare request queue is full; reduce query concurrency.");
     await new Promise<void>((resolve, reject) => {
       const waiter = {
@@ -148,14 +180,14 @@ async function acquire(signal: AbortSignal): Promise<() => void> {
       signal.addEventListener("abort", expire, { once: true });
       if (signal.aborted) expire();
     });
-  } else activeRequests++;
+  } else admission.activeRequests++;
   let released = false;
   return () => {
     if (released) return;
     released = true;
     const next = waiting.shift();
     if (next) next.admit();
-    else activeRequests--;
+    else admission.activeRequests--;
   };
 }
 
@@ -196,6 +228,7 @@ async function readBounded(response: Response): Promise<Uint8Array> {
 export class CloudflareClient {
   readonly #token: string;
   readonly #account: string | undefined;
+  readonly #runtime = runtimeScope.getStore();
 
   constructor(secrets: Secrets) {
     const candidates = [...secretsOfType(secrets, SECRET_TYPE)];
@@ -226,7 +259,7 @@ export class CloudflareClient {
   }
 
   async request(path: string, options: RequestOptions = {}): Promise<unknown> {
-    const override = process.env.CLOUDFLARE_API_BASE;
+    const override = this.#runtime ? undefined : localEnvironment("CLOUDFLARE_API_BASE");
     const root = validateBaseUrl(override || options.baseUrl || DEFAULT_API_BASE, Boolean(override));
     if (
       !path.startsWith("/") ||
@@ -255,12 +288,12 @@ export class CloudflareClient {
     if (options.json !== undefined) headers.set("Content-Type", "application/json");
     const body = options.json === undefined ? options.body : jsonString(options.json);
     const attempts = safe ? 3 : 1;
-    const timeout = requestTimeoutMs();
+    const timeout = this.#runtime ? (this.#runtime.requestTimeoutMs ?? 60_000) : requestTimeoutMs();
     for (let attempt = 0; attempt < attempts; attempt++) {
       const signal = AbortSignal.timeout(timeout);
       let release: () => void;
       try {
-        release = await acquire(signal);
+        release = await acquire(signal, this.#runtime?.admission ?? processAdmission);
       } catch (error) {
         throw new CloudflareApiError(
           `${this.#sanitize(error instanceof Error ? error.message : "Cloudflare request admission failed")}. No request was sent.`,
@@ -269,7 +302,7 @@ export class CloudflareClient {
       let response: Response;
       let bytes: Uint8Array;
       try {
-        response = await fetch(url, {
+        response = await (this.#runtime?.fetch ?? fetch)(url, {
           method,
           headers,
           body,
@@ -280,7 +313,7 @@ export class CloudflareClient {
       } catch (error) {
         if (safe && attempt + 1 < attempts && !(error instanceof Error && error.message.includes("64 MiB"))) {
           release();
-          await Bun.sleep(250 * 2 ** attempt + Math.random() * 100);
+          await delay(250 * 2 ** attempt + Math.random() * 100);
           continue;
         }
         release();
@@ -307,7 +340,7 @@ export class CloudflareClient {
         const retryAfter = retryAfterSeconds(response.headers.get("Retry-After"));
         const retryable = response.status === 429 || [500, 502, 503, 504].includes(response.status);
         if (safe && retryable && attempt + 1 < attempts && (retryAfter === undefined || retryAfter <= 10)) {
-          await Bun.sleep(retryAfter === undefined ? 250 * 2 ** attempt + Math.random() * 100 : retryAfter * 1000);
+          await delay(retryAfter === undefined ? 250 * 2 ** attempt + Math.random() * 100 : retryAfter * 1000);
           continue;
         }
         const errorItems = Array.isArray(object?.errors)

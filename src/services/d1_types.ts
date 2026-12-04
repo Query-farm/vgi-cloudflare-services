@@ -1,7 +1,8 @@
 /** Explicit, lossless SQL/Arrow boundary shared by the remote SQL services. */
-import { binary, float64, int64, schema, utf8, type VgiDataType, type VgiSchema } from "@query-farm/vgi";
+
 import { column } from "../meta.ts";
 import { bool } from "../types.ts";
+import { binary, float64, int64, schema, utf8, type VgiDataType, type VgiSchema } from "../vgi.ts";
 
 export type SqlType = "VARCHAR" | "BIGINT" | "DOUBLE" | "BOOLEAN" | "BLOB" | "JSON";
 export interface SqlColumn {

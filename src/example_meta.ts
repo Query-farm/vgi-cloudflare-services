@@ -10,7 +10,7 @@
  *   `SCHEMA_CATEGORIES`, search keywords, and LLM- and human-facing docs.
  */
 
-import { field, type VgiDataType, type VgiField } from "@query-farm/vgi";
+import { field, type VgiDataType, type VgiField } from "./vgi.ts";
 
 export const CATALOG_NAME = "cloudflare_services";
 export const VERSION = "0.1.0";

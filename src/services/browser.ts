@@ -1,7 +1,8 @@
 /** Cloudflare Browser Run data-plane functions and asynchronous crawl lifecycle. */
-import { binary, float64, int64, schema, utf8 } from "@query-farm/vgi";
+
 import { accountPath, asArray, asObject, type CloudflareClient, jsonString, safeInteger } from "../cloudflare.ts";
 import { column } from "../meta.ts";
+import { binary, float64, int64, schema, utf8 } from "../vgi.ts";
 import {
   base64Bytes,
   bytes,

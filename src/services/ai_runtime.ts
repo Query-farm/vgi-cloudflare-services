@@ -1,4 +1,8 @@
 /** Shared bounded row execution for the browser and AI service adapters. */
+
+import type { OutputCollector } from "@query-farm/vgi-rpc";
+import { CloudflareClient, SECRET_TYPE } from "../cloudflare.ts";
+import { serviceTags } from "../service.ts";
 import {
   batchFromColumns,
   defineRowTransformFunction,
@@ -11,10 +15,7 @@ import {
   type VgiDataType,
   type VgiFunction,
   type VgiSchema,
-} from "@query-farm/vgi";
-import type { OutputCollector } from "@query-farm/vgi-rpc";
-import { CloudflareClient, SECRET_TYPE } from "../cloudflare.ts";
-import { serviceTags } from "../service.ts";
+} from "../vgi.ts";
 
 export type ResultRow = Record<string, unknown>;
 export type Options = Record<string, unknown>;
@@ -125,9 +126,9 @@ export function base64Bytes(value: unknown, label: string): Uint8Array | null {
   if (typeof value !== "string" || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value)) {
     throw new Error(`${label} must contain canonical base64`);
   }
-  const decoded = Buffer.from(value, "base64");
-  if (decoded.toString("base64") !== value) throw new Error(`${label} must contain canonical base64`);
-  return decoded;
+  const decoded = atob(value);
+  if (btoa(decoded) !== value) throw new Error(`${label} must contain canonical base64`);
+  return Uint8Array.from(decoded, (character) => character.charCodeAt(0));
 }
 
 export function cursorString(value: unknown): string | null {

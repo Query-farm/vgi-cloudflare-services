@@ -1,9 +1,10 @@
 /** Basin remote SQL and schema-validated Pipelines ingestion. */
-import { batchFromColumns, defineTableFunction, FunctionStability, int64, schema, utf8 } from "@query-farm/vgi";
+
 import { accountPath, asArray, asObject, CloudflareClient, jsonString, SECRET_TYPE, segment } from "../cloudflare.ts";
 import { column } from "../meta.ts";
 import { serviceTags } from "../service.ts";
 import { bool } from "../types.ts";
+import { batchFromColumns, defineTableFunction, FunctionStability, int64, schema, utf8 } from "../vgi.ts";
 import { arrowSchema, quoteIdentifier, readSql, rowsToColumns, type SqlColumn, sqlColumns } from "./d1_types.ts";
 import { integer, storageTable } from "./storage_helpers.ts";
 

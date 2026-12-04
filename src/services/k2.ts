@@ -1,6 +1,6 @@
-import { binary, int64, schema, utf8 } from "@query-farm/vgi";
 import { segment } from "../cloudflare.ts";
 import { column } from "../meta.ts";
+import { binary, int64, schema, utf8 } from "../vgi.ts";
 import {
   array,
   byteLength,

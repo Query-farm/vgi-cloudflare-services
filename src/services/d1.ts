@@ -1,4 +1,9 @@
 /** D1 data-plane access. All mutation execution is deferred until process(). */
+
+import { accountPath, asArray, asObject, CloudflareClient, SECRET_TYPE, safeInteger } from "../cloudflare.ts";
+import { column } from "../meta.ts";
+import { serviceTags } from "../service.ts";
+import { bool } from "../types.ts";
 import {
   batchFromColumns,
   defineTableFunction,
@@ -8,11 +13,7 @@ import {
   int64,
   schema,
   utf8,
-} from "@query-farm/vgi";
-import { accountPath, asArray, asObject, CloudflareClient, SECRET_TYPE, safeInteger } from "../cloudflare.ts";
-import { column } from "../meta.ts";
-import { serviceTags } from "../service.ts";
-import { bool } from "../types.ts";
+} from "../vgi.ts";
 import {
   arrowSchema,
   parseParameters,

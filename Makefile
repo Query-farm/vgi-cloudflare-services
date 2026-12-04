@@ -12,7 +12,10 @@ TRANSPORT       ?= stdio
 
 .DEFAULT_GOAL := help
 .PHONY: help build test test-unit test-sql test-sql-all lint lint-explain lint-ai fmt check run run-http debug tools template-diff clean
-.PHONY: package package-check lint-catalogs test-hosted test-service-exports
+.PHONY: package package-check lint-catalogs test-hosted test-service-exports test-cloudflare-workers
+
+WORKERS_CHECK_OUTPUT ?= .workers-check/run-$(shell date +%Y%m%d-%H%M%S)
+WORKERS_CHECK_ARGS ?=
 
 help: ## List the targets
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z_-]+:.*## /{printf "  %-14s %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -54,6 +57,10 @@ test-sql-all: ## SQL tests over every transport
 test-hosted: build tools ## Orchard Pass authentication, real SQL and caller credential isolation
 	uv pip install -q -p $(TOOLS) haybarn==$(HAYBARN_VERSION) cryptography
 	$(TOOLS)/bin/python ci/check-hosted.py
+
+test-cloudflare-workers: build tools ## Opt-in: deploy temporary Cloudflare Workers, test HTTPS SQL, then delete them
+	uv pip install -q -p $(TOOLS) haybarn==$(HAYBARN_VERSION) cryptography
+	$(TOOLS)/bin/python ci/check-cloudflare-workers.py --runner $(HAYBARN_UNITTEST) --output $(WORKERS_CHECK_OUTPUT) $(WORKERS_CHECK_ARGS)
 
 test: test-unit test-sql ## Unit + SQL tests
 

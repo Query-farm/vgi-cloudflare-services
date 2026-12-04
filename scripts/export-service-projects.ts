@@ -42,6 +42,7 @@ const files = (await git("ls-files", "--cached", "--others", "--exclude-standard
           "bun.lock",
           "tsconfig.json",
           "biome.json",
+          "wrangler.jsonc",
           "Makefile",
           "Dockerfile",
           "docker-entrypoint.sh",
@@ -73,6 +74,7 @@ const source = {
   files_sha256: sourceFiles,
 };
 const packageJson = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+const workersConfig = JSON.parse((await readFile(join(root, "wrangler.jsonc"), "utf8")).replace(/^\s*\/\/.*$/gm, ""));
 const stage = `${output}.tmp-${process.pid}`;
 await mkdir(dirname(output), { recursive: true });
 await mkdir(stage);
@@ -108,6 +110,11 @@ try {
     };
     await write(directory, "release-profile.json", `${JSON.stringify(profile, null, 2)}\n`);
     await write(directory, "source-snapshot.json", `${JSON.stringify(source, null, 2)}\n`);
+    await write(
+      directory,
+      "wrangler.jsonc",
+      `${JSON.stringify({ ...workersConfig, name: slug, vars: { ...workersConfig.vars, CLOUDFLARE_SERVICE: service } }, null, 2)}\n`,
+    );
     await write(
       directory,
       "package.json",

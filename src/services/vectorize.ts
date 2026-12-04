@@ -1,7 +1,7 @@
-import { float64, int64, list, schema, utf8 } from "@query-farm/vgi";
 import { type CloudflareClient, segment } from "../cloudflare.ts";
 import { column } from "../meta.ts";
 import { bool, float32 } from "../types.ts";
+import { float64, int64, list, schema, utf8 } from "../vgi.ts";
 import {
   array,
   byteLength,

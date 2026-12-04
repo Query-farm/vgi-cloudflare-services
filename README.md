@@ -83,6 +83,8 @@ Create tokens with the service permissions documented in the linked guides. Reso
 
 HTTP binding defaults to loopback. Put a remotely exposed worker behind your authenticated deployment boundary. The worker contains no shared Cloudflare token and does not grant access to resources independently of a caller's resolved secret.
 
+For Cloudflare's hosted Workers runtime, use the authenticated `fetch` entrypoint and deployment instructions in [Cloudflare Workers](docs/cloudflare-workers.md). Each deployment selects one service through `CLOUDFLARE_SERVICE`.
+
 ## Checks and packaging
 
 ```sh
@@ -100,7 +102,7 @@ Orchard hosted mode uses `VGI_ORCHARD_HOSTED=1`, a persistent 32-byte signing ke
 
 `ci/check-container.sh IMAGE [SERVICE]` runs the Pass and real SQL checks against a production Linux container. It builds a separate test harness and uses the local Docker socket and an isolated fixture, including on Docker Desktop or Colima. The worker image contains no test fixtures.
 
-Tests do not establish live account entitlement, current model availability, billing, or real-world latency. Validate with a scoped test account before deployment. No cloud resources are provisioned by the build or verification targets.
+Tests do not establish live account entitlement, current model availability, billing, or real-world latency. Validate with a scoped test account before deployment. Local checks do not provision cloud resources. The separate, opt-in `make test-cloudflare-workers` target creates temporary authenticated Workers, exercises real SQL over HTTPS against external fixtures, and deletes the deployments afterward; it requires Wrangler account access.
 
 Generated from the official [TypeScript VGI starter](https://github.com/Query-farm/vgi-starter-typescript), revision `0df9d374915bde9ed9608b9cce1952443a203676`. The baseline starter check passed before adaptation. SDK minor versions are preserved, with hosted compatibility patches locked at `@query-farm/vgi 0.52.4` and `@query-farm/vgi-rpc 0.30.3`. The SQL runner and hosted SQL client use Haybarn `2.0.1rc3`. See [AGENTS.md](AGENTS.md) for development requirements.
 
