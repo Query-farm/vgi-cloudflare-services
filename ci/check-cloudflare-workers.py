@@ -181,10 +181,20 @@ def main():
                 response = urllib.error.HTTPError(
                     url, exc.code, exc.reason, exc.headers, io.BytesIO(payload)
                 )
-                transient = (exc.code == 404 and b"1042" in payload) or exc.code == 503
+                transient = (exc.code == 404 and b"1042" in payload) or exc.code in (
+                    500,
+                    502,
+                    503,
+                    504,
+                )
                 if transient and attempt + 1 < attempts:
                     report.setdefault("http_read_retries", []).append(
-                        {"url": url, "status": exc.code}
+                        {
+                            "url": url,
+                            "status": exc.code,
+                            "cf_ray": exc.headers.get("CF-Ray"),
+                            "body": sanitized(payload.decode(errors="replace")[:500]),
+                        }
                     )
                     time.sleep(1)
                     continue
