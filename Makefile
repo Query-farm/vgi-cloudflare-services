@@ -83,7 +83,7 @@ run-http: build ## Serve over HTTP on port 8000
 	$(WORKER) --http --host 127.0.0.1 --port 8000
 
 debug: build tools ## Run one query against the worker with debug logging on stderr
-	@printf "LOAD vgi;\nATTACH 'cloudflare_services' (TYPE vgi, LOCATION '$(WORKER) --debug');\nSELECT cloudflare_services.main.greet('debug');\n" \
+	@printf "LOAD vgi;\nATTACH 'cloudflare_services' (TYPE vgi, LOCATION '$(WORKER) --debug');\nSELECT schema_name, count(*) AS functions FROM duckdb_functions() WHERE database_name = 'cloudflare_services' GROUP BY ALL ORDER BY ALL;\n" \
 	  | uvx --from haybarn-cli==$(HAYBARN_VERSION) haybarn -no-agent
 
 template-diff: ## Show upstream template changes since this project was created

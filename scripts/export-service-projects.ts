@@ -142,22 +142,25 @@ try {
         "Dockerfile",
         [
           ['image.title="vgi-cloudflare-services-worker"', `image.title="${bin}"`],
-          ['image.source="https://github.com/Query-farm"', `image.source="https://github.com/Query-farm/${slug}"`],
+          [
+            'image.source="https://github.com/Query-farm/vgi-cloudflare-services"',
+            `image.source="https://github.com/Query-farm/${slug}"`,
+          ],
         ],
       ],
       [
         "src/meta.ts",
         [
           [
-            'export const SOURCE_URL = "https://github.com/Query-farm";',
+            'export const SOURCE_URL = "https://github.com/Query-farm/vgi-cloudflare-services";',
             `export const SOURCE_URL = "https://github.com/Query-farm/${slug}";`,
           ],
           [
-            "// Source is local until this repository is published.",
+            "// Canonical repository; scripts/export-service-projects.ts rewrites this per service.",
             "// Repository identity for this fixed-service release.",
           ],
           [
-            '"vgi.support_contact": "https://github.com/Query-farm",',
+            '"vgi.support_contact": "https://github.com/Query-farm/vgi-cloudflare-services/issues",',
             `"vgi.support_contact": "https://github.com/Query-farm/${slug}/issues",`,
           ],
           [

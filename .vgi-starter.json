@@ -15,6 +15,6 @@
     ".github/dependabot.yml"
   ],
   "name": "cloudflare_services",
-  "repo": "your-org/vgi-cloudflare-services",
+  "repo": "Query-farm/vgi-cloudflare-services",
   "initialized": "2026-12-04"
 }
