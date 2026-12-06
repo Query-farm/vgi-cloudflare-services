@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-06)
+
+- Dependency updates:
+  - Bump the npm group with 3 updates (#1)
+  - Bump the actions group with 2 updates (#2)
+
 ## 0.1.0 (2026-12-06)
 
 Initial release of the Cloudflare service connectors.

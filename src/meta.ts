@@ -1,7 +1,7 @@
 /** Shared discovery metadata for the Cloudflare data-plane workers. */
 export { column, objectTags } from "./example_meta.ts";
 export const CATALOG_NAME = "cloudflare_services";
-export const VERSION = "0.1.0";
+export const VERSION = "0.1.1";
 // Canonical repository; scripts/export-service-projects.ts rewrites this per service.
 export const SOURCE_URL = "https://github.com/Query-farm/vgi-cloudflare-services";
 export const CATALOG_COMMENT =
